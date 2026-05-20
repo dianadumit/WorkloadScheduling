@@ -21,7 +21,13 @@ class Database:
                     FROM vmType
                     WHERE  vmType.vmTypeId = vm.vmTypeId
                     LIMIT 1
-                ) as core
+                ) as core,
+                (
+                SELECT memory
+                from vmType
+                WHERE vmType.vmTypeId = vm.vmTypeId
+                LIMIT 1
+                )as memory
             FROM vm
             WHERE vm.endtime IS NOT NULL
             ORDER BY vm.starttime
@@ -36,7 +42,8 @@ class Database:
             vm = VM(vm_id = row['vmId'],
                     start = row['starttime'],
                     end = row['endtime'],
-                    cores = row['core']
+                    cores = row['core'],
+                    memory = row['memory']
                     )
 
             vms.append(vm)

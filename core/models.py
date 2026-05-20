@@ -1,20 +1,22 @@
 # aici am modelele instantelor pe care le folosesc:
 
 class VM:
-    def __init__(self, vm_id, start, end, cores):
+    def __init__(self, vm_id, start, end, cores,memory):
         self.vm_id = vm_id
         self.start = start
         self.end = end
         self.duration = end-start
         self.cores = cores
+        self.memory = memory
 
 def overlap(vm1, vm2):
     return not (vm1.end <= vm2.start or vm2.end <= vm1.start)
 
 class Server:
-    def __init__(self, server_id, total_cores = 32):
+    def __init__(self, server_id, total_cores = 32, total_memory = 128):
         self.server_id = server_id
         self.total_cores = total_cores
+        self.total_memory = total_memory
         self.vms = []
         self.start_time = None
         self.end_time = None
@@ -25,12 +27,16 @@ class Server:
 
     def can_host(self, vm):
         current_cores = 0
+        current_memory = 0
 
         for existing_vm in self.vms:
             if overlap(vm, existing_vm):
                 current_cores += existing_vm.cores
+                current_memory += existing_vm.memory
 
-        return current_cores + vm.cores <= self.total_cores
+        return (current_cores + vm.cores <= self.total_cores and
+                current_memory + vm.memory <= self.total_memory
+                )
 
 #adauga vm in lista si creste nr de cores
     def add_vm(self, vm):

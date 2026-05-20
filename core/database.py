@@ -33,13 +33,11 @@ class Database:
 #trandformam fiecare rand din db intr un obiect VM
         vms = []
         for row in rows:
-            print("ROW:", row["vmId"])
             vm = VM(vm_id = row['vmId'],
                     start = row['starttime'],
                     end = row['endtime'],
                     cores = row['core']
                     )
-            print("VM OBJECT:", vm.vm_id)
 
             vms.append(vm)
 

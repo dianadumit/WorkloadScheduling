@@ -16,7 +16,8 @@ class Server:
         self.server_id = server_id
         self.total_cores = total_cores
         self.vms = []
-
+        self.start_time = None
+        self.end_time = None
 
 #metode de functionalitate:
 
@@ -33,15 +34,24 @@ class Server:
 
 #adauga vm in lista si creste nr de cores
     def add_vm(self, vm):
+        if not self.vms:
+            self.start_time = vm.start
         self.vms.append(vm)
         #self.used_cores += vm.cores
 
     def remove_finished(self,current_time):
         self.vms = [vm for vm in self.vms if vm.end > current_time]
+        if not self.vms and self.start_time is not None:
+            self.end_time = current_time
 
 #zice cand serverul devine liber
     def free_at(self):
         if not self.vms:
             return 0
         return max(vm.end for vm in self.vms)
+
+    def avg_duration(self):
+        if not self.vms:
+            return 0
+        return sum(vm.duration for vm in self.vms)/len(self.vms)
 

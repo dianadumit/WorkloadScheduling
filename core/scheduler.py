@@ -82,9 +82,34 @@ class Scheduler:
 
 #co-termination scheduling
 
+    def shutdown_idle_servers(self, current_time, idle_threshold = 0.2, load_threshold = 0.5):
+        active_servers = [s for s in self.servers if s.is_on]
+
+        if not active_servers:
+            return
+
+        avg_load = sum(s.compute_load(current_time) for s in active_servers) / len(active_servers)
+
+        for server in self.servers:
+            if not server.is_on:
+                continue
+
+            if server.vms:
+                continue
+
+            if server.last_active_time is None:
+                continue
+
+            idle_time = current_time - server.last_active_time
+
+            if idle_time > idle_threshold and avg_load < load_threshold:
+                server.is_idle = False
+
+
     def schedule_lifetimefit(self, vm):
         self.cleanup(vm.start,remove_empty=True)
 
+        self.shutdown_idle_servers(vm.start)
         best_server = None
         min_diff = float('inf')
 
@@ -111,6 +136,10 @@ class Scheduler:
             best_server.add_vm(vm)
             return best_server
 
-        return self.create_server(vm)
+        for server in self.servers:
+            if not server.is_on:
+                server.is_on = True
+                server.add_vm(vm)
+                return server
 
-#trb implementata partea de shut down de servere
+        return self.create_server(vm)

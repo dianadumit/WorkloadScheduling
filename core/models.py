@@ -13,7 +13,7 @@ def overlap(vm1, vm2):
     return not (vm1.end <= vm2.start or vm2.end <= vm1.start)
 
 class Server:
-    def __init__(self, server_id, total_cores = 32, total_memory = 128):
+    def __init__(self, server_id, total_cores = 16, total_memory = 642):
         self.server_id = server_id
         self.total_cores = total_cores
         self.total_memory = total_memory
@@ -22,6 +22,10 @@ class Server:
         self.end_time = None
         self.is_on = True
         self.last_active_time = None
+        self.start_count = 1
+        self.last_update_time = None
+        self.total_active_time = 0
+        self.total_idle_time = 0
 
 #metode de functionalitate:
 
@@ -50,8 +54,11 @@ class Server:
         self.vms.append(vm)
 
     def remove_finished(self,current_time):
+        before = len(self.vms)
+
         self.vms = [vm for vm in self.vms if vm.end > current_time]
-        if not self.vms and self.last_active_time is None:
+
+        if before > 0 and not self.vms:
             self.last_active_time = current_time
 
 #zice cand serverul devine liber
@@ -77,3 +84,16 @@ class Server:
         cpu_load = current_cores / self.total_cores
         memory_load = current_memory / self.total_memory
         return max(cpu_load, memory_load)
+
+    def update_time(self, current_time):
+        if self.last_update_time is None:
+            self.last_update_time = current_time
+            return
+
+        delta = current_time - self.last_update_time
+        if self.vms:
+            self.total_active_time += delta
+        elif self.is_on:
+            self.total_idle_time += delta
+
+        self.last_update_time = current_time

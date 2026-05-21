@@ -1,6 +1,12 @@
 import time
 import matplotlib.pyplot as plt
 
+P_IDLE = 50 #consum idle (W)
+P_MAX = 200 #cosnum maxim
+P_OFF = 0
+
+E_START = 20 #cost pornire
+
 def finalize_servers(servers):
     for server in servers:
         if server.start_time is None:
@@ -11,6 +17,18 @@ def finalize_servers(servers):
                 server.end_time = max(vm.end for vm in server.vms)
             else:
                 continue
+    for server in servers:
+        if server.last_update_time is None or server.end_time is None:
+            continue
+
+        delta = server.end_time - server.last_update_time
+        active = any(vm.end > server.last_update_time for vm in server.vms)
+        if active:
+            server.total_active_time += delta
+        elif server.is_on:
+            server.total_idle_time += delta
+
+        server.last_update_time = server.end_time
 
 def total_active_time(servers):
     finalize_servers(servers)
@@ -25,24 +43,28 @@ def total_active_time(servers):
 def compute_energy(servers):
     finalize_servers(servers)
     total_energy = 0
+
     for server in servers:
         if server.start_time is None or server.end_time is None:
             continue
 
-        server_duration = server.end_time - server.start_time
-        if not server.vms:
-            utilization = 0
-        else:
-            used_cores = sum(vm.cores * vm.duration for vm in server.vms)
-            total_capacity = server.total_cores * server_duration
-            if total_capacity > 0:
-                utilization = used_cores / total_capacity
-            else:
-                utilization = 0
+        active_time = server.total_active_time
+        idle_time = server.total_idle_time
 
-            # to be discussed
-            power = 1 + utilization
-            total_energy += (power * server_duration)
+        total_time = active_time + idle_time
+        if total_time == 0:
+            continue
+
+        used_cores = sum(vm.cores * vm.duration for vm in server.vms)
+        total_capacity = server.total_cores * total_time
+        if total_capacity > 0:
+            utilization = used_cores / total_capacity
+        else:
+            utilization = 0
+
+        power_active = P_IDLE + utilization * (P_MAX - P_IDLE)
+        energy = (power_active * active_time + P_IDLE * idle_time + server.start_count * E_START)
+        total_energy += energy
 
     return total_energy
 

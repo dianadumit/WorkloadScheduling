@@ -22,16 +22,13 @@ class Scheduler:
         self.servers.append(new_server)
         return new_server
 
-    def cleanup(self, current_time, remove_empty=False):
+    def cleanup(self, current_time):
         active_servers = []
         for server in self.servers:
+            server.update_time(current_time)
             server.remove_finished(current_time)
+            active_servers.append(server)
 
-            if server.vms:
-                active_servers.append(server)
-            else:
-                if not remove_empty:
-                    active_servers.append(server)
         self.servers = active_servers
 
 # first fit
@@ -102,12 +99,12 @@ class Scheduler:
 
             idle_time = current_time - server.last_active_time
 
-            if idle_time > idle_threshold and avg_load < load_threshold:
-                server.is_idle = False
+            if idle_time > idle_threshold and avg_load < load_threshold and len([s for s in self.servers if s.is_on]) > 1:
+                server.is_on = False
 
 
     def schedule_lifetimefit(self, vm):
-        self.cleanup(vm.start,remove_empty=True)
+        self.cleanup(vm.start)
 
         self.shutdown_idle_servers(vm.start)
         best_server = None
@@ -139,7 +136,10 @@ class Scheduler:
         for server in self.servers:
             if not server.is_on:
                 server.is_on = True
+                server.start_count += 1
                 server.add_vm(vm)
+                server.last_active_time = None
+                server.last_update_time = vm.start
                 return server
 
         return self.create_server(vm)

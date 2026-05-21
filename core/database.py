@@ -49,6 +49,3 @@ class Database:
             vms.append(vm)
 
         return vms
-
-
-

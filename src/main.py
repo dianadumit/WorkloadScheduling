@@ -52,7 +52,7 @@ def run_algorithm(name, method, vms):
 def main():
     db = Database("../data/raw/packing_trace_zone_a_v1.sqlite")
     p50, p75, p90 = compute_percentiles(db)
-    vms = db.load_vms(limit=100)
+    vms = db.load_vms(limit=10000)
 
     algorithms = [
         ("First Fit", "schedule_firstfit"),

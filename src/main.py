@@ -3,7 +3,7 @@ from scheduler.first_fit import FirstFitScheduler
 from scheduler.best_fit import BestFitScheduler
 from scheduler.random_fit import RandomFitScheduler
 from scheduler.lifetime_fit import LifetimeFitScheduler
-from evaluation.metrics import total_active_time, avg_utilization
+from evaluation.metrics import total_active_time, avg_temporal_utilization, avg_resource_utilization, count_servers_by_state
 from evaluation.energy import compute_energy
 from simulation.simulator import Simulator
 import numpy as np
@@ -21,7 +21,6 @@ def compute_percentiles(db):
 
     rows = cursor.fetchall()
     durations = [row["duration"] for row in rows if row["duration"] is not None]
-
     durations = np.array(durations)
 
     p50 = np.percentile(durations, 50)
@@ -36,15 +35,18 @@ def compute_percentiles(db):
 def run_algorithm(name, scheduler_class, vms):
     scheduler = scheduler_class()
     sim = Simulator(scheduler)
-
     servers = sim.run(vms)
+
+    total, shutdown = count_servers_by_state(servers)
 
     result = {
         "name": name,
-        "servers": len(servers),
+        "servers_created": total,
+        "servers_shutdown": shutdown,
         "active_time": total_active_time(servers),
         "energy": compute_energy(servers),
-        "utilization": avg_utilization(servers),
+        "temporal_util": avg_temporal_utilization(servers),
+        "resource_util": avg_resource_utilization(servers),
     }
 
     return result
@@ -53,11 +55,7 @@ def main():
     db = Database("../data/raw/packing_trace_zone_a_v1.sqlite")
     compute_percentiles(db)
     vms = db.load_vms(limit=100)
-    durations = [vm.end - vm.start for vm in vms]
-    print(f"Min duration: {min(durations):.4f}")
-    print(f"Max duration: {max(durations):.4f}")
-    print(f"Start range: {min(vm.start for vm in vms):.2f} → {max(vm.start for vm in vms):.2f}")
-    print(f"End range: {min(vm.end for vm in vms):.2f} → {max(vm.end for vm in vms):.2f}")
+
     algorithms = [
         ("First Fit", FirstFitScheduler),
         ("Best Fit", BestFitScheduler),
@@ -70,14 +68,15 @@ def main():
         result = run_algorithm(name, scheduler_class, vms)
         results.append(result)
 
-    print("---- RESULTS ----")
+    print("\n---- RESULTS ----")
     for r in results:
         print(f"\n{r['name']}")
-        print(f"Servers: {r['servers']}")
-        print(f"Active time: {r['active_time']:.2f}")
-        print(f"Energy: {r['energy']:.2f}")
-        print(f"Utilization: {r['utilization']:.4f}")
-
+        print(f"Servers created:  {r['servers_created']}")
+        print(f"Servers shutdown: {r['servers_shutdown']}")
+        print(f"Active time:      {r['active_time']:.2f}")
+        print(f"Energy:           {r['energy']:.2f}")
+        print(f"Temporal Util:    {r['temporal_util']:.4f}")
+        print(f"Resource Util:    {r['resource_util']:.4f}")
 
 if __name__ == "__main__":
     main()

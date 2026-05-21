@@ -12,6 +12,7 @@ class Server:
         self.state = "idle"
         self.last_state_change = None
         self.timeline = []
+        self.all_vms = []
 
     def can_host(self, vm):
         current_cores = 0
@@ -22,8 +23,10 @@ class Server:
                 current_cores += existing_vm.cores
                 current_memory += existing_vm.memory
 
-        return (current_cores + vm.cores <= self.total_cores and
-                current_memory + vm.memory <= self.total_memory)
+        result = (current_cores + vm.cores <= self.total_cores and
+                  current_memory + vm.memory <= self.total_memory)
+
+        return result
 
     def add_vm(self, vm, current_time):
         if self.start_time is None:
@@ -32,6 +35,7 @@ class Server:
         if self.state == "idle":
             self.change_state("active", current_time)
         self.vms.append(vm)
+        self.all_vms.append(vm)
 
     def remove_vm(self, vm, current_time):
         if vm in self.vms:

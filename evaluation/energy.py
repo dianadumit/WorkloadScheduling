@@ -1,9 +1,6 @@
-P_IDLE = 50
-P_MAX = 200
-E_START = 20
-
-P_IDLE = 50
-P_MAX = 200
+P_IDLE = 50    # Wați
+P_MAX = 200    # Wați
+E_START = 0.1  # kWh ≈ costul unui boot de server (~5 minute la 1200W)
 
 def compute_energy(servers):
     total_energy = 0
@@ -15,34 +12,31 @@ def compute_energy(servers):
             state = interval["state"]
             start = interval["start"]
             end = interval["end"]
-            duration = end - start
+            duration_hours = (end - start) * 24  # ← zile → ore
 
-            if duration <= 0:
+            if duration_hours <= 0:
                 continue
+
             if prev_state == "off" and state == "active":
-                total_energy += E_START
+                total_energy += E_START  # kWh
+
             if state == "idle":
-                total_energy += P_IDLE * duration
+                total_energy += (P_IDLE * duration_hours) / 1000  # → kWh
+
             elif state == "active":
-
                 used_cores = 0
-
-                for vm in s.vms:
+                for vm in s.all_vms:
                     overlap_start = max(start, vm.start)
                     overlap_end = min(end, vm.end)
-
                     if overlap_end > overlap_start:
                         used_cores += vm.cores * (overlap_end - overlap_start)
 
-                capacity = s.total_cores * duration
+                capacity = s.total_cores * (end - start)
                 utilization = used_cores / capacity if capacity > 0 else 0
 
                 power = P_IDLE + utilization * (P_MAX - P_IDLE)
-
-                total_energy += power * duration
-            elif state == "off":
-                total_energy += 0
+                total_energy += (power * duration_hours) / 1000  # → kWh
 
             prev_state = state
 
-    return total_energy
+    return total_energy  # în kWh

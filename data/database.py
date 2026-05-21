@@ -39,13 +39,17 @@ class Database:
 #trandformam fiecare rand din db intr un obiect VM
         vms = []
         for row in rows:
-            vm = VM(vm_id = row['vmId'],
-                    start = row['starttime'],
-                    end = row['endtime'],
-                    cores = row['core'],
-                    memory = row['memory']
-                    )
-
+            if row['core'] is None or row['memory'] is None:
+                continue
+            if row['core'] <= 0 or row['memory'] <= 0:
+                continue
+            vm = VM(
+                vm_id=row['vmId'],
+                start=row['starttime'],
+                end=row['endtime'],
+                cores=row['core'],
+                memory=row['memory']
+            )
             vms.append(vm)
 
         return vms

@@ -17,7 +17,7 @@ class LifetimeFitScheduler:
     def shutdown_idle(self, current_time, idle_threshold=0.014, load_threshold=0.5):
         global_load = self.compute_global_load(current_time)
 
-        print(f"[SHUTDOWN_IDLE called] t={current_time:.4f} servers={[(s.server_id, s.state) for s in self.servers]}")
+        #print(f"[SHUTDOWN_IDLE called] t={current_time:.4f} servers={[(s.server_id, s.state) for s in self.servers]}")
 
         for s in self.servers:
             if len([s for s in self.servers if s.state != "off"]) <= 1:
@@ -26,10 +26,10 @@ class LifetimeFitScheduler:
                 continue
 
             idle_time = current_time - s.last_state_change
-            print(f"  [IDLE SERVER] server={s.server_id} idle_time={idle_time:.4f} global_load={global_load:.4f}")
+            #print(f"  [IDLE SERVER] server={s.server_id} idle_time={idle_time:.4f} global_load={global_load:.4f}")
 
             if idle_time > idle_threshold and global_load < load_threshold:
-                print(f"  [SHUTDOWN] server={s.server_id}")
+                #print(f"  [SHUTDOWN] server={s.server_id}")
                 s.change_state("off", current_time)
 
     def create_server(self, vm, current_time):

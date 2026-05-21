@@ -1,14 +1,12 @@
 import sqlite3
 
-from core.models import VM
-
+from core.vm import VM
 class Database:
     def __init__(self,path):
         self.connection = sqlite3.connect(path)
         self.connection.row_factory = sqlite3.Row #accesam coloanele ca dictionar (row[vm_id])
 
     def load_vms(self,limit = 10):
-        #cursor = obiect care executa query uri
         cursor = self.connection.cursor()
 
         cursor.execute(f"""
@@ -30,6 +28,8 @@ class Database:
                 )as memory
             FROM vm
             WHERE vm.endtime IS NOT NULL
+            AND vm.starttime >= 0      
+            AND vm.endtime > vm.starttime
             ORDER BY vm.starttime
             LIMIT {limit}
         """)

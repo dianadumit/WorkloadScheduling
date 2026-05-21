@@ -1,8 +1,12 @@
-from core.database import Database
-from core.scheduler import Scheduler
-from evaluation import total_active_time, compute_energy, avg_utilization, finalize_servers
+from data.database import Database
+from scheduler.first_fit import FirstFitScheduler
+from scheduler.best_fit import BestFitScheduler
+from scheduler.random_fit import RandomFitScheduler
+from scheduler.lifetime_fit import LifetimeFitScheduler
+from evaluation.metrics import total_active_time, avg_utilization
+from evaluation.energy import compute_energy
+from simulation.simulator import Simulator
 import numpy as np
-
 
 def compute_percentiles(db):
     cursor = db.connection.cursor()
@@ -29,42 +33,42 @@ def compute_percentiles(db):
     print(f"P75: {p75:.4f}")
     print(f"P90: {p90:.4f}")
 
-    return p50, p75, p90
+def run_algorithm(name, scheduler_class, vms):
+    scheduler = scheduler_class()
+    sim = Simulator(scheduler)
 
-def run_algorithm(name, method, vms):
-    scheduler = Scheduler()
-
-    for vm in vms:
-        server = getattr(scheduler,method)(vm)
-
-    finalize_servers(scheduler.servers)
+    servers = sim.run(vms)
 
     result = {
-        "name":name,
-        "servers": len(scheduler.servers),
-        "active_time": total_active_time(scheduler.servers),
-        "energy": compute_energy(scheduler.servers),
-        "utilization": avg_utilization(scheduler.servers),
+        "name": name,
+        "servers": len(servers),
+        "active_time": total_active_time(servers),
+        "energy": compute_energy(servers),
+        "utilization": avg_utilization(servers),
     }
-    return result
 
+    return result
 
 def main():
     db = Database("../data/raw/packing_trace_zone_a_v1.sqlite")
-    p50, p75, p90 = compute_percentiles(db)
-    vms = db.load_vms(limit=10000)
-
+    compute_percentiles(db)
+    vms = db.load_vms(limit=100)
+    durations = [vm.end - vm.start for vm in vms]
+    print(f"Min duration: {min(durations):.4f}")
+    print(f"Max duration: {max(durations):.4f}")
+    print(f"Start range: {min(vm.start for vm in vms):.2f} → {max(vm.start for vm in vms):.2f}")
+    print(f"End range: {min(vm.end for vm in vms):.2f} → {max(vm.end for vm in vms):.2f}")
     algorithms = [
-        ("First Fit", "schedule_firstfit"),
-        ("Best Fit", "schedule_bestfit"),
-        ("Random Fit", "schedule_randomfit"),
-        ("Lifetime Fit", "schedule_lifetimefit")
+        ("First Fit", FirstFitScheduler),
+        ("Best Fit", BestFitScheduler),
+        ("Random Fit", RandomFitScheduler),
+        ("Lifetime Fit", LifetimeFitScheduler)
     ]
 
     results = []
-    for name, method in algorithms:
-       result = run_algorithm(name, method, vms)
-       results.append(result)
+    for name, scheduler_class in algorithms:
+        result = run_algorithm(name, scheduler_class, vms)
+        results.append(result)
 
     print("---- RESULTS ----")
     for r in results:
@@ -73,6 +77,7 @@ def main():
         print(f"Active time: {r['active_time']:.2f}")
         print(f"Energy: {r['energy']:.2f}")
         print(f"Utilization: {r['utilization']:.4f}")
+
 
 if __name__ == "__main__":
     main()

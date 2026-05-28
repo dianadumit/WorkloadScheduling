@@ -1,5 +1,6 @@
 from data.database import Database
 from scheduler.first_fit import FirstFitScheduler
+from scheduler.first_fit_shutdown import FirstFitShutdownScheduler
 from scheduler.best_fit import BestFitScheduler
 from scheduler.random_fit import RandomFitScheduler
 from scheduler.lifetime_fit import LifetimeFitScheduler
@@ -54,12 +55,12 @@ def run_algorithm(name, scheduler_class, vms):
 def main():
     db = Database("../data/raw/packing_trace_zone_a_v1.sqlite")
     compute_percentiles(db)
-    vms = db.load_vms(limit=100)
-
+    vms = db.load_vms(limit=5000)
     algorithms = [
         ("First Fit", FirstFitScheduler),
         ("Best Fit", BestFitScheduler),
         ("Random Fit", RandomFitScheduler),
+        ("First Fit + Shutdown", FirstFitShutdownScheduler),
         ("Lifetime Fit", LifetimeFitScheduler)
     ]
 

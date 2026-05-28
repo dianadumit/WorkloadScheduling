@@ -67,7 +67,7 @@ class LifetimeFitScheduler:
 
         for s in self.servers:
             if s.state == "off":
-                s.change_state("idle", current_time)
+                s.change_state("active", current_time)
                 s.add_vm(vm, current_time)
                 return s
 

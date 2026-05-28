@@ -6,6 +6,7 @@ def compute_energy(servers):
     total_energy = 0
 
     for s in servers:
+        #print(f"Server {s.server_id} timeline states: {[i['state'] for i in s.timeline]}")
         prev_state = None
 
         for interval in s.timeline:
@@ -17,7 +18,8 @@ def compute_energy(servers):
             if duration_hours <= 0:
                 continue
 
-            if prev_state == "off" and state == "active":
+            if prev_state != "active" and state == "active":
+                #print(f"  [E_START] server reactivat, prev={prev_state}, state={state}")
                 total_energy += E_START  # kWh
 
             if state == "idle":

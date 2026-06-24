@@ -49,7 +49,7 @@ def get_thresholds():
 def build_algorithms(classifier):
     """
     Returns a dict name -> factory function.
-    Each factory builds a FRESH scheduler instance (needed so each run starts clean).
+    Each factory builds a FRESH scheduler instance (each run starts clean).
     LifetimeClassFit needs the classifier; the others do not.
     """
     return {
@@ -83,6 +83,7 @@ def load_vms_cached(window_days):
     db = Database(DB_PATH)
     return db.load_vms(window_days=window_days)
 
+
 # --- build classifier + algorithm factories once ---
 p50, p90 = get_thresholds()
 classifier = DurationClassifier(p50, p90)
@@ -94,7 +95,7 @@ algo_names = list(ALGO_BUILDERS.keys())
 st.set_page_config(page_title="VM Scheduling — Comparison", layout="wide")
 
 st.title("VM Scheduling Algorithm Comparison")
-st.caption("Select the number of VMs and two algorithms to compare energy consumption and utilization.")
+st.caption("Select a time window and two algorithms to compare energy consumption and utilization.")
 
 # sidebar with controls
 with st.sidebar:
@@ -109,7 +110,7 @@ with st.sidebar:
     algo_a = st.selectbox("Algorithm A", algo_names, index=0)
     algo_b = st.selectbox("Algorithm B", algo_names, index=len(algo_names) - 1)
 
-    run = st.button("Compare", type="primary", use_container_width=True)
+    run = st.button("Compare", type="primary",  width='stretch')
 
 if run:
     if algo_a == algo_b:
@@ -117,6 +118,10 @@ if run:
 
     with st.spinner(f"Loading VMs from first {window_hours}h and running the simulations..."):
         vms = load_vms_cached(window_days)
+        results = [
+            run_algorithm(algo_a, ALGO_BUILDERS[algo_a](), vms),
+            run_algorithm(algo_b, ALGO_BUILDERS[algo_b](), vms),
+        ]
 
     st.success(f"Simulation complete on {len(vms)} VMs.")
 
@@ -134,8 +139,8 @@ if run:
     }
     for r in results:
         table[r["name"]] = [
-            r["servers_created"],
-            r["servers_shutdown"],
+            str(r["servers_created"]),
+            str(r["servers_shutdown"]),
             f"{r['active_time']:.2f}",
             f"{r['energy']:.2f}",
             f"{r['temporal_util']:.4f}",
@@ -156,15 +161,15 @@ if run:
 
     # --- charts ---
     st.subheader("Charts")
-    st.plotly_chart(viz.summary_dashboard(results), use_container_width=True)
+    st.plotly_chart(viz.summary_dashboard(results),  width='stretch')
 
     col1, col2 = st.columns(2)
     with col1:
-        st.plotly_chart(viz.energy_bar(results), use_container_width=True)
-        st.plotly_chart(viz.servers_bar(results), use_container_width=True)
+        st.plotly_chart(viz.energy_bar(results),   width='stretch')
+        st.plotly_chart(viz.servers_bar(results),  width='stretch')
     with col2:
-        st.plotly_chart(viz.utilization_grouped_bar(results), use_container_width=True)
-        st.plotly_chart(viz.active_time_bar(results), use_container_width=True)
+        st.plotly_chart(viz.utilization_grouped_bar(results),  width='stretch')
+        st.plotly_chart(viz.active_time_bar(results),  width='stretch')
 
 else:
     st.info("Configure the parameters in the sidebar and press **Compare**.")

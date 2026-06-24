@@ -4,26 +4,32 @@ E_START = 0.1  # kWh ≈ costul unui boot de server (~5 minute la 1200W)
 
 def compute_energy(servers):
     total_energy = 0
+    # DEBUG breakdown
+    e_idle = 0
+    e_active = 0
+    e_start = 0
+    n_starts = 0
 
     for s in servers:
-        #print(f"Server {s.server_id} timeline states: {[i['state'] for i in s.timeline]}")
         prev_state = None
-
         for interval in s.timeline:
             state = interval["state"]
             start = interval["start"]
             end = interval["end"]
-            duration_hours = (end - start) * 24  # ← zile → ore
+            duration_hours = (end - start) * 24
 
             if duration_hours <= 0:
                 continue
 
             if prev_state != "active" and state == "active":
-                #print(f"  [E_START] server reactivat, prev={prev_state}, state={state}")
-                total_energy += E_START  # kWh
+                total_energy += E_START
+                e_start += E_START
+                n_starts += 1
 
             if state == "idle":
-                total_energy += (P_IDLE * duration_hours) / 1000  # → kWh
+                add = (P_IDLE * duration_hours) / 1000
+                total_energy += add
+                e_idle += add
 
             elif state == "active":
                 used_cores = 0
@@ -32,13 +38,14 @@ def compute_energy(servers):
                     overlap_end = min(end, vm.end)
                     if overlap_end > overlap_start:
                         used_cores += vm.cores * (overlap_end - overlap_start)
-
                 capacity = s.total_cores * (end - start)
                 utilization = used_cores / capacity if capacity > 0 else 0
-
                 power = P_IDLE + utilization * (P_MAX - P_IDLE)
-                total_energy += (power * duration_hours) / 1000  # → kWh
+                add = (power * duration_hours) / 1000
+                total_energy += add
+                e_active += add
 
             prev_state = state
 
-    return total_energy  # în kWh
+    print(f"    [ENERGY] idle={e_idle:.1f} active={e_active:.1f} starts={e_start:.1f} (n={n_starts}) total={total_energy:.1f}")
+    return total_energy

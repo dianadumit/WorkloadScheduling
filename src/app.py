@@ -1,6 +1,7 @@
 import streamlit as st
 import sys
 import os
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -10,6 +11,8 @@ from scheduler.best_fit import BestFitScheduler
 from scheduler.random_fit import RandomFitScheduler
 from scheduler.lifetime_fit import LifetimeFitScheduler
 from scheduler.first_fit_shutdown import FirstFitShutdownScheduler
+from core.classifier import DurationClassifier
+from scheduler.lifetime_class_fit import LifetimeClassFitScheduler
 from evaluation.metrics import (
     total_active_time,
     avg_temporal_utilization,
@@ -25,23 +28,45 @@ import visualization as viz
 # --- configuration ---
 DB_PATH = "../data/raw/packing_trace_zone_a_v1.sqlite"
 
-ALGORITHMS = {
-    "First Fit": FirstFitScheduler,
-    "Best Fit": BestFitScheduler,
-    "Random Fit": RandomFitScheduler,
-    "First Fit + Shutdown": FirstFitShutdownScheduler,
-    "Lifetime Fit": LifetimeFitScheduler,
-}
+
+@st.cache_data(show_spinner=False)
+def get_thresholds():
+    """Estimate the P50 / P90 duration thresholds from a broad sample of the trace."""
+    db = Database(DB_PATH)
+    cursor = db.connection.cursor()
+    cursor.execute("""
+        SELECT endtime - starttime AS duration
+        FROM vm
+        WHERE endtime IS NOT NULL
+        ORDER BY RANDOM()
+        LIMIT 100000
+    """)
+    rows = cursor.fetchall()
+    durations = np.array([r["duration"] for r in rows if r["duration"] is not None])
+    return float(np.percentile(durations, 50)), float(np.percentile(durations, 90))
 
 
-def run_algorithm(name, scheduler_class, vms):
-    """Identical to the function in main.py — runs an algorithm and returns its metrics."""
-    scheduler = scheduler_class()
+def build_algorithms(classifier):
+    """
+    Returns a dict name -> factory function.
+    Each factory builds a FRESH scheduler instance (needed so each run starts clean).
+    LifetimeClassFit needs the classifier; the others do not.
+    """
+    return {
+        "First Fit": lambda: FirstFitScheduler(),
+        "Best Fit": lambda: BestFitScheduler(),
+        "Random Fit": lambda: RandomFitScheduler(),
+        "First Fit + Shutdown": lambda: FirstFitShutdownScheduler(),
+        "Lifetime Fit": lambda: LifetimeFitScheduler(),
+        "LifetimeClassFit": lambda: LifetimeClassFitScheduler(classifier),
+    }
+
+
+def run_algorithm(name, scheduler, vms):
+    """Runs one already-built scheduler instance and returns its metrics."""
     sim = Simulator(scheduler)
     servers = sim.run(vms)
-
     total, shutdown = count_servers_by_state(servers)
-
     return {
         "name": name,
         "servers_created": total,
@@ -54,10 +79,15 @@ def run_algorithm(name, scheduler_class, vms):
 
 
 @st.cache_data(show_spinner=False)
-def load_vms_cached(limit):
-    """Load the VMs once per limit value (Streamlit cache)."""
+def load_vms_cached(window_days):
     db = Database(DB_PATH)
-    return db.load_vms(limit=limit)
+    return db.load_vms(window_days=window_days)
+
+# --- build classifier + algorithm factories once ---
+p50, p90 = get_thresholds()
+classifier = DurationClassifier(p50, p90)
+ALGO_BUILDERS = build_algorithms(classifier)
+algo_names = list(ALGO_BUILDERS.keys())
 
 
 # --- interface ---
@@ -70,17 +100,14 @@ st.caption("Select the number of VMs and two algorithms to compare energy consum
 with st.sidebar:
     st.header("Configuration")
 
-    limit = st.slider(
-        "Number of VMs from the database",
-        min_value=100,
-        max_value=50000,
-        value=5000,
-        step=100,
+    window_hours = st.slider(
+        "Time window (hours of trace)",
+        min_value=1, max_value=24, value=6, step=1,
     )
+    window_days = window_hours / 24.0
 
-    algo_a = st.selectbox("Algorithm A", list(ALGORITHMS.keys()), index=0)
-    algo_b = st.selectbox("Algorithm B", list(ALGORITHMS.keys()),
-                          index=len(ALGORITHMS) - 1)
+    algo_a = st.selectbox("Algorithm A", algo_names, index=0)
+    algo_b = st.selectbox("Algorithm B", algo_names, index=len(algo_names) - 1)
 
     run = st.button("Compare", type="primary", use_container_width=True)
 
@@ -88,13 +115,8 @@ if run:
     if algo_a == algo_b:
         st.warning("You picked the same algorithm twice. Choose two different algorithms for a useful comparison.")
 
-    with st.spinner(f"Loading {limit} VMs and running the simulations..."):
-        vms = load_vms_cached(limit)
-
-        results = [
-            run_algorithm(algo_a, ALGORITHMS[algo_a], vms),
-            run_algorithm(algo_b, ALGORITHMS[algo_b], vms),
-        ]
+    with st.spinner(f"Loading VMs from first {window_hours}h and running the simulations..."):
+        vms = load_vms_cached(window_days)
 
     st.success(f"Simulation complete on {len(vms)} VMs.")
 
@@ -134,7 +156,6 @@ if run:
 
     # --- charts ---
     st.subheader("Charts")
-
     st.plotly_chart(viz.summary_dashboard(results), use_container_width=True)
 
     col1, col2 = st.columns(2)

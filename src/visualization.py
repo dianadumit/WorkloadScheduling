@@ -1,10 +1,11 @@
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from core.classifier import DurationClassifier
+from scheduler.lifetime_class_fit import LifetimeClassFitScheduler
 
 
 # consistent palette across all charts
 _COLORS = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3", "#937860"]
-
 
 def _color_map(results):
     """Assign a stable color to each algorithm by name."""

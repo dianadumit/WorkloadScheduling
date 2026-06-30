@@ -11,6 +11,7 @@ from scheduler.best_fit import BestFitScheduler
 from scheduler.random_fit import RandomFitScheduler
 from scheduler.lifetime_fit import LifetimeFitScheduler
 from scheduler.first_fit_shutdown import FirstFitShutdownScheduler
+from scheduler.batch_bfd import BatchBestFitDecreasingScheduler
 from core.classifier import DurationClassifier
 from scheduler.lifetime_class_fit import LifetimeClassFitScheduler
 from evaluation.metrics import (
@@ -59,6 +60,7 @@ def build_algorithms(classifier):
         "First Fit + Shutdown": lambda: FirstFitShutdownScheduler(),
         "Lifetime Fit": lambda: LifetimeFitScheduler(),
         "LifetimeClassFit": lambda: LifetimeClassFitScheduler(classifier),
+        "Batch BFD": lambda: BatchBestFitDecreasingScheduler(window=0.05)
     }
 
 

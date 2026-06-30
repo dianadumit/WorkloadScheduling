@@ -17,10 +17,18 @@ class Simulator:
         for time, event_type, vm in self.events:
             self.current_time = time
 
+            # NOU: dă batch-ului șansa să închidă fereastra dacă a expirat
+            if hasattr(self.scheduler, 'flush_due'):
+                self.scheduler.flush_due(self.current_time)
+
             if event_type == "end":
                 self.handle_end(vm)
             else:
                 self.handle_start(vm)
+
+        # NOU: plasează ultimul lot rămas în buffer la finalul simulării
+        if hasattr(self.scheduler, 'flush_all'):
+            self.scheduler.flush_all(self.current_time)
 
         for s in self.scheduler.servers:
             s.close(self.current_time)

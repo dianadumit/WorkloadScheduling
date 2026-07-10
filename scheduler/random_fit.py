@@ -4,6 +4,7 @@ from scheduler.base_scheduler import BaseScheduler
 class RandomFitScheduler(BaseScheduler):
 
     def schedule(self, vm, current_time):
+        random.seed(42)
         random.shuffle(self.servers)
 
         for s in self.servers:

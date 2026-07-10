@@ -1,7 +1,8 @@
-from scheduler.idle_shutdown_base_scheduler import Idle_Shutdown_Base_Scheduler
+from scheduler.idle_shutdown_base_scheduler import IdleShutdownBaseScheduler
+from config import BATCH_WINDOW
 
-class BatchBestFitDecreasingScheduler(Idle_Shutdown_Base_Scheduler):
-    def __init__(self, window=0.05):
+class BatchBestFitDecreasingScheduler(IdleShutdownBaseScheduler):
+    def __init__(self, window=BATCH_WINDOW):
         super().__init__()
         self.window = window
         self.buffer = []
@@ -46,7 +47,9 @@ class BatchBestFitDecreasingScheduler(Idle_Shutdown_Base_Scheduler):
             return
         self.buffer.sort(key=lambda vm: vm.cores + vm.memory, reverse=True)
         for vm in self.buffer:
-            self.place_one(vm, current_time)
+            server = self.place_one(vm, current_time)
+            if server is not None and vm.end <= current_time:
+                server.remove_vm(vm, current_time)
         self.buffer = []
 
     def schedule(self, vm, current_time):

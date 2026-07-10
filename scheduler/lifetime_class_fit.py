@@ -1,7 +1,7 @@
-from scheduler.idle_shutdown_base_scheduler import Idle_Shutdown_Base_Scheduler
+from scheduler.idle_shutdown_base_scheduler import IdleShutdownBaseScheduler
 from core.server import Server
 
-class LifetimeClassFitScheduler(Idle_Shutdown_Base_Scheduler):
+class LifetimeClassFitScheduler(IdleShutdownBaseScheduler):
 
     def __init__(self, classifier):
         super().__init__()

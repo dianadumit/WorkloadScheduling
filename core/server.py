@@ -1,14 +1,15 @@
+from config import SERVER_CORES, SERVER_MEMORY
+
 def overlap(vm1, vm2):
     return not (vm1.end <= vm2.start or vm2.end <= vm1.start)
 
 class Server:
-    def __init__(self, server_id, total_cores = 4, total_memory = 16):
+    def __init__(self, server_id, total_cores = SERVER_CORES, total_memory = SERVER_MEMORY):
         self.server_id = server_id
         self.total_cores = total_cores
         self.total_memory = total_memory
         self.vms = []
         self.start_time = None
-        self.end_time = None
         self.state = "idle"
         self.last_state_change = None
         self.timeline = []

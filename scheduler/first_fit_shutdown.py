@@ -1,6 +1,6 @@
-from scheduler.idle_shutdown_base_scheduler import Idle_Shutdown_Base_Scheduler
+from scheduler.idle_shutdown_base_scheduler import IdleShutdownBaseScheduler
 
-class FirstFitShutdownScheduler(Idle_Shutdown_Base_Scheduler):
+class FirstFitShutdownScheduler(IdleShutdownBaseScheduler):
 
     def schedule(self, vm, current_time):
         for s in self.servers:

@@ -1,8 +1,6 @@
 import streamlit as st
 import sys
 import os
-import numpy as np
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data.database import Database
@@ -22,26 +20,15 @@ from evaluation.metrics import (
 )
 from evaluation.energy import compute_energy
 from simulation.simulator import Simulator
+from data.duration_percentiles import compute_percentiles
+from config import BATCH_WINDOW, DB_PATH
 
 import visualization as viz
-
-DB_PATH = "../data/raw/packing_trace_zone_a_v1.sqlite"
-
 
 @st.cache_data(show_spinner=False)
 def get_thresholds():
     db = Database(DB_PATH)
-    cursor = db.connection.cursor()
-    cursor.execute("""
-        SELECT endtime - starttime AS duration
-        FROM vm
-        WHERE endtime IS NOT NULL
-        ORDER BY RANDOM()
-        LIMIT 100000
-    """)
-    rows = cursor.fetchall()
-    durations = np.array([r["duration"] for r in rows if r["duration"] is not None])
-    return float(np.percentile(durations, 50)), float(np.percentile(durations, 90))
+    return compute_percentiles(db)
 
 
 def build_algorithms(classifier):
@@ -52,7 +39,7 @@ def build_algorithms(classifier):
         "First Fit + Shutdown": lambda: FirstFitShutdownScheduler(),
         "Lifetime Fit": lambda: LifetimeFitScheduler(),
         "LifetimeClassFit": lambda: LifetimeClassFitScheduler(classifier),
-        "Batch BFD": lambda: BatchBestFitDecreasingScheduler(window=0.05)
+        "Batch BFD": lambda: BatchBestFitDecreasingScheduler(window=BATCH_WINDOW)
     }
 
 

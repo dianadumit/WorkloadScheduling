@@ -1,9 +1,8 @@
-from scheduler.idle_shutdown_base_scheduler import Idle_Shutdown_Base_Scheduler
+from scheduler.idle_shutdown_base_scheduler import IdleShutdownBaseScheduler
 
-class LifetimeFitScheduler(Idle_Shutdown_Base_Scheduler):
+class LifetimeFitScheduler(IdleShutdownBaseScheduler):
 
     def schedule(self, vm, current_time):
-        #self.shutdown_idle(vm.start)
         best = None
         min_diff = float("inf")
 

@@ -22,10 +22,10 @@ from simulation.simulator import Simulator
 from evaluation.energy import compute_energy
 from evaluation.metrics import (total_active_time, avg_temporal_utilization,
                                 avg_resource_utilization, count_servers_by_state)
+from data.duration_percentiles import compute_percentiles
+from config import BATCH_WINDOW, WINDOW_DAYS,DB_PATH
 
-WINDOW_DAYS = 1.0
 N_POINTS = 120
-BATCH_WINDOW = 0.01
 OUTDIR = "plots"
 
 mpl.rcParams.update({
@@ -128,15 +128,9 @@ def save(fig, name):
 
 def main():
     os.makedirs(OUTDIR, exist_ok=True)
-    db = Database("../data/raw/packing_trace_zone_a_v1.sqlite")
-
-    cur = db.connection.cursor()
-    cur.execute("""SELECT endtime - starttime AS d FROM vm
-                   WHERE endtime IS NOT NULL ORDER BY RANDOM() LIMIT 100000""")
-    durs = np.array([r["d"] for r in cur.fetchall() if r["d"] is not None])
-    p50, p90 = np.percentile(durs, 50), np.percentile(durs, 90)
+    db = Database(DB_PATH)
+    p50, p90 = compute_percentiles(db)
     classifier = DurationClassifier(p50, p90)
-    print(f"P50={p50:.4f} P90={p90:.4f}")
 
     vms = db.load_vms(window_days=WINDOW_DAYS)
     print(f"  {len(vms)} VMs loaded")

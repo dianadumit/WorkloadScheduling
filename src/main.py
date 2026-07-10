@@ -15,33 +15,8 @@ from evaluation.metrics import (
 )
 from evaluation.energy import compute_energy
 from simulation.simulator import Simulator
-import numpy as np
-
-
-def compute_percentiles(db):
-    cursor = db.connection.cursor()
-    cursor.execute("""
-        SELECT endtime - starttime AS duration
-        FROM vm
-        WHERE endtime IS NOT NULL
-        ORDER BY RANDOM()
-        LIMIT 100000
-    """)
-    rows = cursor.fetchall()
-    durations = [row["duration"] for row in rows if row["duration"] is not None]
-    durations = np.array(durations)
-
-    p50 = np.percentile(durations, 50)
-    p75 = np.percentile(durations, 75)
-    p90 = np.percentile(durations, 90)
-
-    print("\n---- PERCENTILES ----")
-    print(f"P50: {p50:.4f}")
-    print(f"P75: {p75:.4f}")
-    print(f"P90: {p90:.4f}")
-
-    return p50, p90
-
+from data.duration_percentiles import compute_percentiles
+from config import DB_PATH, BATCH_WINDOW, WINDOW_DAYS
 
 def run_algorithm(name, scheduler, vms):
     sim = Simulator(scheduler)
@@ -61,19 +36,16 @@ def run_algorithm(name, scheduler, vms):
 
 
 def main():
-    db = Database("../data/raw/packing_trace_zone_a_v1.sqlite")
+    db = Database(DB_PATH)
     p50, p90 = compute_percentiles(db)
     classifier = DurationClassifier(p50, p90)
 
-    vms = db.load_vms(window_days=0.07)
+    vms = db.load_vms(window_days=WINDOW_DAYS)
 
     starts = [vm.start for vm in vms]
     ends = [vm.end for vm in vms]
     print(f"\n[INPUT] start range: {min(starts):.3f} .. {max(starts):.3f}")
     print(f"[INPUT] end range:   {min(ends):.3f} .. {max(ends):.3f}")
-    print(f"[INPUT] start P50={np.percentile(starts, 50):.3f} "
-          f"P90={np.percentile(starts, 90):.3f} "
-          f"P99={np.percentile(starts, 99):.3f}")
 
     algorithms = [
         ("First Fit", FirstFitScheduler()),
@@ -82,7 +54,7 @@ def main():
         ("First Fit + Shutdown", FirstFitShutdownScheduler()),
         ("Lifetime Fit", LifetimeFitScheduler()),
         ("LifetimeClassFit", LifetimeClassFitScheduler(classifier)),
-        ("Batch BFD", BatchBestFitDecreasingScheduler(window=0.01)),
+        ("Batch BFD", BatchBestFitDecreasingScheduler(window=BATCH_WINDOW)),
     ]
 
     results = []

@@ -1,14 +1,6 @@
-from core.server import Server
+from scheduler.base_scheduler import BaseScheduler
 
-class FirstFitScheduler:
-    def __init__(self):
-        self.servers = []
-
-    def create_server(self, vm, current_time):
-        s = Server(len(self.servers) + 1)
-        s.add_vm(vm, current_time)
-        self.servers.append(s)
-        return s
+class FirstFitScheduler(BaseScheduler):
 
     def schedule(self, vm, current_time):
         for s in self.servers:

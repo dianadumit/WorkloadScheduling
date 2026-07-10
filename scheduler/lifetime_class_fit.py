@@ -1,26 +1,11 @@
+from scheduler.idle_shutdown_base_scheduler import Idle_Shutdown_Base_Scheduler
 from core.server import Server
 
-class LifetimeClassFitScheduler:
+class LifetimeClassFitScheduler(Idle_Shutdown_Base_Scheduler):
+
     def __init__(self, classifier):
-        self.servers = []
+        super().__init__()
         self.classifier = classifier
-
-    def compute_global_load(self, current_time):
-        active = [s for s in self.servers if s.state == "active"]
-        if not active:
-            return 0
-        return sum(s.compute_load(current_time) for s in active) / len(active)
-
-    def shutdown_idle(self, current_time, idle_threshold=0.014, load_threshold=0.5):
-        global_load = self.compute_global_load(current_time)
-        for s in self.servers:
-            if len([x for x in self.servers if x.state != "off"]) <= 1:
-                continue
-            if s.state != "idle":
-                continue
-            idle_time = current_time - s.last_state_change
-            if idle_time > idle_threshold and global_load < load_threshold:
-                s.change_state("off", current_time)
 
     def create_server(self, vm, vm_class, current_time):
         s = Server(len(self.servers) + 1)

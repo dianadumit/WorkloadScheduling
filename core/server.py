@@ -44,11 +44,6 @@ class Server:
         if not self.vms:
             self.change_state("idle", current_time)
 
-    def free_at(self):
-        if not self.vms:
-            return 0
-        return max(vm.end for vm in self.vms)
-
     def compute_load(self, current_time):
         used_cores = 0
         used_memory = 0

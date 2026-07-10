@@ -8,18 +8,12 @@ def total_active_time(servers):
 
 
 def avg_temporal_utilization(servers):
-    """
-    Varianta A — Utilization temporală
-    Din timpul total cât serverul a fost pornit (nu off),
-    ce procent a fost active vs idle?
-    Un server închis devreme e bun — nu penalizează această metrică.
-    """
     total_util = 0
     count = 0
 
     for s in servers:
         active_time = 0
-        on_time = 0  # doar intervalele non-off
+        on_time = 0
 
         for interval in s.timeline:
             if interval["state"] == "off":
@@ -61,22 +55,17 @@ def avg_resource_utilization(servers):
 
             capacity = s.total_cores * duration
             if capacity > 0:
-                # acumulezi core-uri folosite și capacitate separat
-                weighted_util += used_cores        # ← core-zile folosite
-                total_active += capacity           # ← core-zile disponibile
+                weighted_util += used_cores
+                total_active += capacity
 
         if total_active > 0:
-            total_util += weighted_util / total_active  # ← ratio corect per server
+            total_util += weighted_util / total_active
             count += 1
 
     return total_util / count if count else 0
 
 
 def count_servers_by_state(servers):
-    """
-    Câte servere au fost create total,
-    și câte au fost închise anticipat (au ajuns în starea off).
-    """
     total = len(servers)
     shutdown = sum(1 for s in servers if any(i["state"] == "off" for i in s.timeline))
     return total, shutdown

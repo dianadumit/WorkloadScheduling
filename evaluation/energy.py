@@ -1,10 +1,9 @@
-P_IDLE = 50    # Wați
-P_MAX = 200    # Wați
-E_START = 0.1  # kWh ≈ costul unui boot de server (~5 minute la 1200W)
+P_IDLE = 50
+P_MAX = 200
+E_START = 0.1
 
 def compute_energy(servers):
     total_energy = 0
-    # DEBUG breakdown
     e_idle = 0
     e_active = 0
     e_start = 0
@@ -47,5 +46,5 @@ def compute_energy(servers):
 
             prev_state = state
 
-    print(f"    [ENERGY] idle={e_idle:.1f} active={e_active:.1f} starts={e_start:.1f} (n={n_starts}) total={total_energy:.1f}")
+    print(f"[ENERGY] idle={e_idle:.1f} active={e_active:.1f} starts={e_start:.1f} (n={n_starts}) total={total_energy:.1f}")
     return total_energy

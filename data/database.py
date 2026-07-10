@@ -1,10 +1,10 @@
 import sqlite3
-
 from core.vm import VM
+
 class Database:
     def __init__(self,path):
         self.connection = sqlite3.connect(path)
-        self.connection.row_factory = sqlite3.Row #accesam coloanele ca dictionar (row[vm_id])
+        self.connection.row_factory = sqlite3.Row
 
     def load_vms(self, window_days=0.25):
         cursor = self.connection.cursor()
@@ -22,7 +22,6 @@ class Database:
         """)
         rows = cursor.fetchall()
 
-#trandformam fiecare rand din db intr un obiect VM
         vms = []
         for row in rows:
             if row['core'] is None or row['memory'] is None:

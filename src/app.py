@@ -25,14 +25,11 @@ from simulation.simulator import Simulator
 
 import visualization as viz
 
-
-# --- configuration ---
 DB_PATH = "../data/raw/packing_trace_zone_a_v1.sqlite"
 
 
 @st.cache_data(show_spinner=False)
 def get_thresholds():
-    """Estimate the P50 / P90 duration thresholds from a broad sample of the trace."""
     db = Database(DB_PATH)
     cursor = db.connection.cursor()
     cursor.execute("""
@@ -48,11 +45,6 @@ def get_thresholds():
 
 
 def build_algorithms(classifier):
-    """
-    Returns a dict name -> factory function.
-    Each factory builds a FRESH scheduler instance (each run starts clean).
-    LifetimeClassFit needs the classifier; the others do not.
-    """
     return {
         "First Fit": lambda: FirstFitScheduler(),
         "Best Fit": lambda: BestFitScheduler(),
@@ -65,7 +57,6 @@ def build_algorithms(classifier):
 
 
 def run_algorithm(name, scheduler, vms):
-    """Runs one already-built scheduler instance and returns its metrics."""
     sim = Simulator(scheduler)
     servers = sim.run(vms)
     total, shutdown = count_servers_by_state(servers)
@@ -85,21 +76,16 @@ def load_vms_cached(window_days):
     db = Database(DB_PATH)
     return db.load_vms(window_days=window_days)
 
-
-# --- build classifier + algorithm factories once ---
 p50, p90 = get_thresholds()
 classifier = DurationClassifier(p50, p90)
 ALGO_BUILDERS = build_algorithms(classifier)
 algo_names = list(ALGO_BUILDERS.keys())
 
-
-# --- interface ---
 st.set_page_config(page_title="VM Scheduling — Comparison", layout="wide")
 
 st.title("VM Scheduling Algorithm Comparison")
 st.caption("Select a time window and two algorithms to compare energy consumption and utilization.")
 
-# sidebar with controls
 with st.sidebar:
     st.header("Configuration")
 
@@ -127,7 +113,6 @@ if run:
 
     st.success(f"Simulation complete on {len(vms)} VMs.")
 
-    # --- metrics table ---
     st.subheader("Metrics")
     table = {
         "Metric": [
@@ -150,7 +135,6 @@ if run:
         ]
     st.table(table)
 
-    # --- direct energy comparison ---
     e_a, e_b = results[0]["energy"], results[1]["energy"]
     if min(e_a, e_b) > 0:
         better = results[0] if e_a < e_b else results[1]
@@ -161,11 +145,9 @@ if run:
             f"than **{worse['name']}** on this workload."
         )
 
-    # --- charts ---
     st.subheader("Charts")
-    st.plotly_chart(viz.summary_dashboard(results),  width='stretch')
-
     col1, col2 = st.columns(2)
+
     with col1:
         st.plotly_chart(viz.energy_bar(results),   width='stretch')
         st.plotly_chart(viz.servers_bar(results),  width='stretch')

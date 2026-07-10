@@ -19,17 +19,12 @@ from scheduler.batch_bfd import BatchBestFitDecreasingScheduler
 from scheduler.lifetime_class_fit import LifetimeClassFitScheduler
 from core.classifier import DurationClassifier
 from simulation.simulator import Simulator
-
-# ACEEASI functie de energie ca aplicatia (nu se rescrie nimic)
 from evaluation.energy import compute_energy
 from evaluation.metrics import (total_active_time, avg_temporal_utilization,
                                 avg_resource_utilization, count_servers_by_state)
 
-# ----------------------------------------------------------------------
-# CONFIG
-# ----------------------------------------------------------------------
-WINDOW_DAYS = 1.0    # VM-urile care pornesc in primele 24h
-N_POINTS = 120        # puncte pe axa de timp
+WINDOW_DAYS = 1.0
+N_POINTS = 120
 BATCH_WINDOW = 0.01
 OUTDIR = "plots"
 
@@ -46,12 +41,7 @@ COLORS = {
 }
 def cf(name): return COLORS.get(name, "#000000")
 
-
-# ----------------------------------------------------------------------
-# Aliniere garantata: energia la t = compute_energy pe timeline TAIAT la t
-# ----------------------------------------------------------------------
 class _ClippedServer:
-    """Server cu timeline taiat la t. Expune tot ce citeste compute_energy."""
     __slots__ = ("timeline", "all_vms", "total_cores", "total_memory")
     def __init__(self, server, t):
         tl = []
@@ -66,13 +56,10 @@ class _ClippedServer:
         self.total_cores = server.total_cores
         self.total_memory = server.total_memory
 
-
 def energy_at(servers, t):
-    """Energia consumata pana la t, folosind EXACT compute_energy pe timeline taiat."""
     clipped = [_ClippedServer(s, t) for s in servers]
-    with contextlib.redirect_stdout(io.StringIO()):   # ascund [ENERGY] debug
+    with contextlib.redirect_stdout(io.StringIO()):
         return compute_energy(clipped)
-
 
 def servers_on_at(servers, t):
     c = 0
@@ -83,9 +70,7 @@ def servers_on_at(servers, t):
                 break
     return c
 
-
 def horizon_of(servers):
-    """Ultimul moment din timeline (unde se termina totul)."""
     m = 0.0
     for s in servers:
         for iv in s.timeline:
@@ -93,10 +78,6 @@ def horizon_of(servers):
                 m = iv["end"]
     return m
 
-
-# ----------------------------------------------------------------------
-# grafice
-# ----------------------------------------------------------------------
 def fig_cumulative(results, max_t):
     t_grid = np.linspace(0, max_t, N_POINTS)
     fig, ax = plt.subplots(figsize=(7.5, 4.5))
@@ -145,10 +126,6 @@ def save(fig, name):
     plt.close(fig)
     print(f"  saved {name}.png / .pdf")
 
-
-# ----------------------------------------------------------------------
-# main
-# ----------------------------------------------------------------------
 def main():
     os.makedirs(OUTDIR, exist_ok=True)
     db = Database("../data/raw/packing_trace_zone_a_v1.sqlite")
@@ -196,7 +173,6 @@ def main():
         print(f"{r[0]:<22}{r[1]:>8}{r[2]:>9}{r[3]:>11.2f}{r[4]:>11.2f}{r[5]:>8.4f}{r[6]:>8.4f}")
     print("=" * 92)
 
-    # verificare de aliniere: ultimul punct al curbei == energia din tabel
     print("\nAlignment check (curve endpoint vs table):")
     for name, servers in results.items():
         mt = horizon_of(servers)
@@ -211,7 +187,6 @@ def main():
             f.write(f"{r[0]},{r[1]},{r[2]},{r[3]:.4f},{r[4]:.4f},{r[5]:.6f},{r[6]:.6f}\n")
     print(f"\nMetrics saved to {OUTDIR}/metrics.csv")
 
-    # axa comuna: pana la cel mai tarziu final dintre toti algoritmii
     max_t = max(horizon_of(s) for s in results.values())
     print(f"Full horizon: {max_t:.2f} days")
     print("Generating plots...")

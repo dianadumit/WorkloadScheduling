@@ -31,7 +31,6 @@ class FirstFitShutdownScheduler:
         return s
 
     def schedule(self, vm, current_time):
-        # First Fit: primul server activ care încape, FĂRĂ grupare după end_time
         for s in self.servers:
             if s.state == "off":
                 continue
@@ -39,7 +38,6 @@ class FirstFitShutdownScheduler:
                 s.add_vm(vm, current_time)
                 return s
 
-        # Refolosește un server off
         for s in self.servers:
             if s.state == "off":
                 s.change_state("active", current_time)

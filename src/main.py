@@ -44,7 +44,6 @@ def compute_percentiles(db):
 
 
 def run_algorithm(name, scheduler, vms):
-    """Runs one already-built scheduler instance and returns its metrics."""
     sim = Simulator(scheduler)
     servers = sim.run(vms)
 
@@ -76,7 +75,6 @@ def main():
           f"P90={np.percentile(starts, 90):.3f} "
           f"P99={np.percentile(starts, 99):.3f}")
 
-    # listă de (nume, instanță proaspătă) — fiecare scheduler e construit aici
     algorithms = [
         ("First Fit", FirstFitScheduler()),
         ("Best Fit", BestFitScheduler()),

@@ -1,0 +1,4 @@
+numpy==2.4.0
+matplotlib==3.10.8
+plotly==6.7.0
+streamlit==1.58.0

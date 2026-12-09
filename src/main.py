@@ -1,3 +1,7 @@
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from data.database import Database
 from scheduler.first_fit import FirstFitScheduler
 from scheduler.best_fit import BestFitScheduler

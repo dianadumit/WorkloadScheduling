@@ -26,7 +26,7 @@ from data.duration_percentiles import compute_percentiles
 from config import BATCH_WINDOW, WINDOW_DAYS,DB_PATH
 
 N_POINTS = 120
-OUTDIR = "plots"
+OUTDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plots")
 
 mpl.rcParams.update({
     "font.family": "serif", "font.size": 10,

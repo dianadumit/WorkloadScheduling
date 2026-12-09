@@ -1,5 +1,21 @@
+# IDE
 .idea/
+.vscode/
+
+# Python
 __pycache__/
 *.pyc
-data/raw
+.venv/
+venv/
+
+# Dataset (too large for git; see README for how to download it)
+data/raw/
 *.sqlite
+
+# Secrets / local settings
+.env
+.streamlit/secrets.toml
+
+# OS
+.DS_Store
+Thumbs.db
